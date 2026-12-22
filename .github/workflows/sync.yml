@@ -1,0 +1,32 @@
+name: Sync Codev code
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy the workspace code to main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git init -q work
+          cd work
+          git config user.name "Codev"
+          git config user.email "codev@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git remote add source "https://github.com/anyelgonzalez2026-star/Codev-old.git"
+          git fetch -q --depth=1 source snapshot:refs/heads/source
+          git fetch -q --depth=1 origin main:refs/remotes/origin/main
+          git read-tree refs/heads/source
+          git rm -r --cached -q .github/workflows
+          git read-tree --prefix=.github/workflows/ refs/remotes/origin/main:.github/workflows
+          tree=$(git write-tree)
+          commit=$(git commit-tree "$tree" -p "$(git rev-parse refs/remotes/origin/main)" -m "Codev: import workspace code")
+          git push origin "$commit:refs/heads/main"
